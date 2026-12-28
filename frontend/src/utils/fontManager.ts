@@ -170,9 +170,14 @@ export function setFont(font: string | null, weight?: string, italic = false): P
 		(f: { font_name: string; font_file: string }) => f.font_name === family,
 	);
 
-	const promise = customFont
-		? loadCustomFont(family, customFont.font_file)
-		: loadGoogleFont(family, weight, italic);
+	let promise: Promise<string>;
+	if (customFont) {
+		promise = loadCustomFont(family, customFont.font_file);
+	} else {
+		const firstFamily = family.split(",")[0].trim().replace(/^['"]|['"]$/g, "").trim();
+		if (!firstFamily || /[()]/.test(firstFamily)) return Promise.resolve(font);
+		promise = loadGoogleFont(firstFamily, weight, italic);
+	}
 
 	fontCache.set(cacheKey, promise);
 	return promise;
